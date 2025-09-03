@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الثعابين والسلالم</title>
+<style>
+    :root {
+        --primary-color: #2d6a4f;
+        --secondary-color: #40916c;
+        --accent-color: #d8f3dc;
+        --player-colors: [
+            linear-gradient(135deg, #ff4e50 0%, #f9d423 100%),
+            linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%),
+            linear-gradient(135deg, #11998e 0%, #38ef7d 100%),
+            linear-gradient(135deg, #a8ff78 0%, #78ffd6 100%)
+        ];
+    }
+    
+    body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+        min-height: 100vh;
+    }
+    
+    h2 {
+        color: var(--primary-color);
+        margin-top: 30px;
+        font-size: 2.2em;
+        letter-spacing: 2px;
+        text-shadow: 1px 1px 0 #fff, 2px 2px 4px #b7e4c7;
+    }
+    
+    #game-info {
+        display: flex;
+        justify-content: space-around;
+        flex-wrap: wrap;
+        margin: 20px auto;
+        max-width: 800px;
+    }
+    
+    #status {
+        margin: 15px auto 10px auto;
+        padding: 10px 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+        font-size: 1.1em;
+        color: #495057;
+        width: fit-content;
+    }
+    
+    #players-container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
+        margin: 15px 0;
+    }
+    
+    .player-info {
+        background: #f8f9fa;
+        padding: 10px 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+        min-width: 120px;
+    }
+    
+    .player-info.active {
+        border: 2px solid var(--primary-color);
+        background: #e9f5db;
+    }
+    
+    #board {
+        display: grid;
+        margin: 40px auto 40px auto;
+        border: 3px solid var(--primary-color);
+        border-radius: 12px;
+        box-shadow: 0 4px 16px rgba(44, 62, 80, 0.12);
+        background: #f1faee;
+        padding: 18px;
+        width: fit-content;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .cell {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #b7e4c7;
+        font-size: 13px;
+        background: #e9f5db;
+        position: relative;
+        transition: background 0.2s;
+    }
+    
+    .cell:nth-child(even) {
+        background: #d8f3dc;
+    }
+    
+    .cell:nth-child(odd) {
+        background: #f1faee;
+    }
+    
+    .snake {
+        background: repeating-linear-gradient(
+            45deg,
+            #ff7b7b,
+            #ff7b7b 5px,
+            #ff5252 5px,
+            #ff5252 10px
+        );
+    }
+    
+    .ladder {
+        background: repeating-linear-gradient(
+            45deg,
+            #a8e6cf,
+            #a8e6cf 5px,
+            #7ae0cc 5px,
+            #7ae0cc 10px
+        );
+    }
+    
+    .snake-icon, .ladder-icon {
+        position: absolute;
+        font-size: 20px;
+        z-index: 1;
+    }
+    
+    .snake-icon {
+        color: #d32f2f;
+        bottom: 2px;
+        right: 2px;
+    }
+    
+    .ladder-icon {
+        color: #388e3c;
+        top: 2px;
+        left: 2px;
+    }
+    
+    .player {
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 0.8em;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid white;
+        color: white;
+        transition: all 0.5s ease-in-out;
+        z-index: 10;
+    }
+    
+    .player-1 {
+        background: linear-gradient(135deg, #ff4e50 0%, #f9d423 100%);
+        top: 5px;
+        left: 5px;
+    }
+    
+    .player-2 {
+        background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%);
+        top: 5px;
+        right: 5px;
+    }
+    
+    .player-3 {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        bottom: 5px;
+        left: 5px;
+    }
+    
+    .player-4 {
+        background: linear-gradient(135deg, #a8ff78 0%, #78ffd6 100%);
+        bottom: 5px;
+        right: 5px;
+    }
+    
+    .controls {
+        margin: 20px 0;
+    }
+    
+    button {
+        margin: 10px;
+        padding: 12px 28px;
+        font-size: 1.1em;
+        background: linear-gradient(90deg, #43cea2 0%, #185a9d 100%);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.12);
+        cursor: pointer;
+        transition: background 0.2s, transform 0.2s;
+    }
+    
+    button:disabled {
+        background: #b7e4c7;
+        color: #495057;
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+    
+    button:hover:not(:disabled) {
+        background: linear-gradient(90deg, #185a9d 0%, #43cea2 100%);
+        transform: scale(1.05);
+    }
+    
+    input[type="file"] {
+        margin: 18px auto 8px auto;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #b7e4c7;
+        background: #f8f9fa;
+        font-size: 1em;
+        box-shadow: 0 1px 4px rgba(44, 62, 80, 0.08);
+        display: block;
+    }
+    
+    #setup-form {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 500px;
+        margin: 20px auto;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .form-group {
+        margin: 15px 0;
+    }
+    
+    label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+        color: var(--primary-color);
+    }
+    
+    input[type="number"],
+    input[type="text"] {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+    
+    /* نافذة الأسئلة المنبثقة */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+    }
+    
+    .modal-content {
+        background-color: #fefefe;
+        margin: 10% auto;
+        padding: 20px;
+        border: 1px solid #888;
+        border-radius: 10px;
+        width: 80%;
+        max-width: 600px;
+        box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+        animation: modalopen 0.4s;
+    }
+    
+    @keyframes modalopen {
+        from {opacity: 0; transform: translateY(-60px);}
+        to {opacity: 1; transform: translateY(0);}
+    }
+    
+    .close {
+        color: #aaa;
+        float: left;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    
+    .close:hover {
+        color: black;
+    }
+    
+    #question-text {
+        font-size: 1.2em;
+        margin-bottom: 20px;
+    }
+    
+    .options-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .option-btn {
+        padding: 10px;
+        background-color: #e9f5db;
+        border: 1px solid #b7e4c7;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+    
+    .option-btn:hover {
+        background-color: #d8f3dc;
+    }
+    
+    /* نافذة النرد المتحرك */
+    .dice-container {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        z-index: 1000;
+        display: none;
+    }
+    
+    .dice {
+        width: 80px;
+        height: 80px;
+        position: relative;
+        margin: 0 auto;
+        transform-style: preserve-3d;
+        transition: transform 1s ease;
+    }
+    
+    .dice-face {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background: white;
+        border: 2px solid #2d6a4f;
+        border-radius: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.2em;
+        font-weight: bold;
+    }
+    
+    .face-1 { transform: rotateY(0deg) translateZ(40px); }
+    .face-2 { transform: rotateY(90deg) translateZ(40px); }
+    .face-3 { transform: rotateY(180deg) translateZ(40px); }
+    .face-4 { transform: rotateY(-90deg) translateZ(40px); }
+    .face-5 { transform: rotateX(90deg) translateZ(40px); }
+    .face-6 { transform: rotateX(-90deg) translateZ(40px); }
+    
+    .dot {
+        width: 12px;
+        height: 12px;
+        background: black;
+        border-radius: 50%;
+        position: absolute;
+    }
+    
+    /* أنيميشن للاعب */
+    @keyframes moveStep {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+    }
+    
+    .moving {
+        animation: moveStep 0.5s ease-in-out;
+    }
+</style>
+</head>
+<body>
+
+<h2>لعبة الثعابين والسلالم</h2>
+
+<div id="setup-form">
+    <div class="form-group">
+        <label for="player-count">عدد اللاعبين (2-4):</label>
+        <input type="number" id="player-count" min="2" max="4" value="2">
+    </div>
+    
+    <div id="player-names-container"></div>
+    
+    <div class="form-group">
+        <label for="csvFile">اختر ملف الأسئلة (CSV):</label>
+        <input type="file" id="csvFile" accept=".csv">
+    </div>
+    
+    <button id="start-game">بدء اللعبة</button>
+</div>
+
+<div id="game-container" style="display: none;">
+    <div id="game-info">
+        <div id="status">📂 اختر ملف CSV لبدء اللعبة</div>
+        <div id="players-container"></div>
+    </div>
+    
+    <div id="board"></div>
+    
+    <div class="controls">
+        <button id="rollBtn" disabled>🎲 رمي النرد</button>
+        <button id="reset-game">🔄 إعادة تشغيل اللعبة</button>
+    </div>
+</div>
+
+<!-- نافذة الأسئلة المنبثقة -->
+<div id="question-modal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <div id="question-text"></div>
+        <div id="options-container" class="options-container"></div>
+        <div id="explanation" style="display: none; margin-top: 20px; padding: 10px; background-color: #f8f9fa; border-radius: 5px;"></div>
+    </div>
+</div>
+
+<!-- نافذة النرد المتحرك -->
+<div id="dice-animation" class="dice-container">
+    <div class="dice">
+        <div class="dice-face face-1">●</div>
+        <div class="dice-face face-2">● ●</div>
+        <div class="dice-face face-3">● ● ●</div>
+        <div class="dice-face face-4">● ●<br>● ●</div>
+        <div class="dice-face face-5">● ●<br>●<br>● ●</div>
+        <div class="dice-face face-6">● ● ●<br>● ● ●</div>
+    </div>
+    <div id="dice-result" style="text-align: center; margin-top: 15px; font-size: 1.2em;"></div>
+</div>
+
+<!-- عناصر الصوت -->
+<audio id="dice-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-plastic-dice-rolling-2000.mp3" preload="auto"></audio>
+<audio id="move-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3" preload="auto"></audio>
+<audio id="snake-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-funny-cartoon-fall-408.mp3" preload="auto"></audio>
+<audio id="ladder-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-mechanical-bling-210.mp3" preload="auto"></audio>
+<audio id="win-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" preload="auto"></audio>
+<audio id="correct-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-unlock-game-notification-253.mp3" preload="auto"></audio>
+<audio id="wrong-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-game-show-buzz-in-3090.mp3" preload="auto"></audio>
+
+
+<script>
+// إعدادات اللعبة
+const size = 10; // 10x10 لوحة
+// أمثلة جديدة للثعابين والسلالم تناسب لوحة 10x10
+const snakes = { 16: 6, 48: 26, 63: 60, 79: 19, 93: 68 }; // من: إلى
+const ladders = { 2: 23, 8: 34, 20: 77, 32: 54, 41: 80, 85: 97 }; // من: إلى
+let players = [];
+let currentPlayerIndex = 0;
+let questions = [];
+let gameStarted = false;
+let isMoving = false;
+let currentQuestion = null;
+
+// عناصر DOM
+const board = document.getElementById("board");
+const rollBtn = document.getElementById("rollBtn");
+const statusEl = document.getElementById("status");
+const playersContainer = document.getElementById("players-container");
+const playerCountInput = document.getElementById("player-count");
+const playerNamesContainer = document.getElementById("player-names-container");
+const setupForm = document.getElementById("setup-form");
+const gameContainer = document.getElementById("game-container");
+const startGameBtn = document.getElementById("start-game");
+const resetGameBtn = document.getElementById("reset-game");
+const questionModal = document.getElementById("question-modal");
+const questionText = document.getElementById("question-text");
+const optionsContainer = document.getElementById("options-container");
+const explanationEl = document.getElementById("explanation");
+const closeModal = document.querySelector(".close");
+const diceAnimation = document.getElementById("dice-animation");
+const diceElement = document.querySelector(".dice");
+const diceResult = document.getElementById("dice-result");
+
+// عناصر الصوت
+const diceSound = document.getElementById("dice-sound");
+const moveSound = document.getElementById("move-sound");
+const snakeSound = document.getElementById("snake-sound");
+const ladderSound = document.getElementById("ladder-sound");
+const winSound = document.getElementById("win-sound");
+const correctSound = document.getElementById("correct-sound");
+const wrongSound = document.getElementById("wrong-sound");
+
+// إعداد أسماء اللاعبين
+playerCountInput.addEventListener("input", function() {
+    const count = parseInt(this.value);
+    playerNamesContainer.innerHTML = "";
+    
+    for (let i = 0; i < count; i++) {
+        const div = document.createElement("div");
+        div.className = "form-group";
+        
+        const label = document.createElement("label");
+        label.textContent = `اسم اللاعب ${i + 1}:`;
+        
+        const input = document.createElement("input");
+        input.type = "text";
+        input.required = true;
+        input.id = `player-${i}-name`;
+        input.placeholder = `اللاعب ${i + 1}`;
+        
+        div.appendChild(label);
+        div.appendChild(input);
+        playerNamesContainer.appendChild(div);
+    }
+});
+
+// بدء اللعبة
+startGameBtn.addEventListener("click", function() {
+    const playerCount = parseInt(playerCountInput.value);
+    players = [];
+    
+    for (let i = 0; i < playerCount; i++) {
+        const nameInput = document.getElementById(`player-${i}-name`);
+        const name = nameInput.value.trim() || `اللاعب ${i + 1}`;
+        players.push({
+            id: i + 1,
+            name: name,
+            position: 1,
+            color: `player-${i + 1}`
+        });
+    }
+    
+    setupForm.style.display = "none";
+    gameContainer.style.display = "block";
+    updatePlayersInfo();
+    initBoard();
+});
+
+// إعادة تشغيل اللعبة
+resetGameBtn.addEventListener("click", function() {
+    if (confirm("هل تريد إعادة تشغيل اللعبة؟ سيتم فقدان التقدم الحالي.")) {
+        gameContainer.style.display = "none";
+        setupForm.style.display = "block";
+        players = [];
+        questions = [];
+        currentPlayerIndex = 0;
+        gameStarted = false;
+        board.innerHTML = "";
+    }
+});
+
+// رسم اللوحة
+function initBoard() {
+    board.style.gridTemplateColumns = `repeat(${size}, 40px)`;
+    board.style.gridTemplateRows = `repeat(${size}, 40px)`;
+    board.innerHTML = "";
+    board.style.width = `${size * 40 + 2 * 18}px`;
+    board.style.maxWidth = "100vw";
+    board.style.boxSizing = "border-box";
+    board.style.justifySelf = "center";
+    board.style.alignSelf = "center";
+
+    for (let i = size*size; i >= 1; i--) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.id = "cell-" + i;
+        cell.textContent = i;
+
+        // تحديد إذا كانت الخلية بها ثعبان أو سلم
+        if (snakes[i]) {
+            cell.classList.add("snake");
+            const snakeIcon = document.createElement("span");
+            snakeIcon.className = "snake-icon";
+            snakeIcon.innerHTML = "🐍";
+            cell.appendChild(snakeIcon);
+        } else if (ladders[i]) {
+            cell.classList.add("ladder");
+            const ladderIcon = document.createElement("span");  
+            ladderIcon.className = "ladder-icon";
+            ladderIcon.innerHTML = "🪜";
+            cell.appendChild(ladderIcon);
+        }
+
+        board.appendChild(cell);
+    }
+
+    updatePlayersOnBoard();
+}
+
+// تحديث موقع اللاعبين على اللوحة
+function updatePlayersOnBoard() {
+    document.querySelectorAll(".player").forEach(el => el.remove());
+    
+    players.forEach(player => {
+        const playerEl = document.createElement("div");
+        playerEl.className = `player ${player.color}`;
+        playerEl.textContent = player.id;
+        document.getElementById("cell-" + player.position).appendChild(playerEl);
+    });
+}
+
+// تحديث معلومات اللاعبين
+function updatePlayersInfo() {
+    playersContainer.innerHTML = "";
+    
+    players.forEach((player, index) => {
+        const playerInfo = document.createElement("div");
+        playerInfo.className = `player-info ${index === currentPlayerIndex ? 'active' : ''}`;
+        playerInfo.innerHTML = `
+            <strong>${player.name}</strong><br>
+            الموقع: ${player.position}<br>
+            اللون: <span class="${player.color}" style="display: inline-block; width: 15px; height: 15px; border-radius: 50%;"></span>
+        `;
+        playersContainer.appendChild(playerInfo);
+    });
+}
+
+// قراءة ملف CSV
+document.getElementById("csvFile").addEventListener("change", function() {
+    const file = this.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const lines = e.target.result.split("\n").slice(1);
+        questions = lines.map(line => {
+            const cols = line.split(",");
+            return {
+                question: cols[2],
+                options: cols[3] ? cols[3].split("|").map(o => o.trim()) : [],
+                answer: cols[4],
+                explanation: cols[5] || ""
+            };
+        }).filter(q => q.question);
+        
+        statusEl.textContent = `✅ تم تحميل ${questions.length} سؤال`;
+        rollBtn.disabled = false;
+        gameStarted = true;
+    };
+    reader.readAsText(file);
+});
+
+// رمي النرد
+rollBtn.addEventListener("click", async () => {
+    if (!gameStarted || questions.length === 0) {
+        alert("الرجاء تحميل ملف الأسئلة أولاً!");
+        return;
+    }
+    
+    if (isMoving) return;
+    
+    rollBtn.disabled = true;
+    const currentPlayer = players[currentPlayerIndex];
+    
+    // عرض نافذة النرد المتحرك
+    await showDiceAnimation();
+    
+    const roll = Math.floor(Math.random() * 6) + 1;
+    
+    statusEl.textContent = `${currentPlayer.name} رمى النرد وحصل على ${roll}`;
+    
+    // تحريك اللاعب خطوة بخطوة
+    await movePlayerStepByStep(currentPlayer, roll);
+    
+    // الانتقال للاعب التالي
+    currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+    updatePlayersInfo();
+    rollBtn.disabled = false;
+});
+
+// عرض نافذة النرد المتحرك
+function showDiceAnimation() {
+    return new Promise((resolve) => {
+        diceAnimation.style.display = "block";
+        diceResult.textContent = "جاري رمي النرد...";
+        
+        // تشغيل صوت النرد
+        diceSound.currentTime = 0;
+        diceSound.play();
+        
+        // تدوير النرد
+        let rotations = 0;
+        const maxRotations = 5; // عدد الدورات
+        const interval = setInterval(() => {
+            const x = Math.floor(Math.random() * 360);
+            const y = Math.floor(Math.random() * 360);
+            const z = Math.floor(Math.random() * 360);
+            
+            diceElement.style.transform = `rotateX(${x}deg) rotateY(${y}deg) rotateZ(${z}deg)`;
+            
+            rotations++;
+            if (rotations >= maxRotations * 10) {
+                clearInterval(interval);
+                
+                // إظهار النتيجة النهائية
+                const finalRoll = Math.floor(Math.random() * 6) + 1;
+                setDiceFace(finalRoll);
+                
+                diceResult.textContent = `لقد حصلت على ${finalRoll}`;
+                
+                setTimeout(() => {
+                    diceAnimation.style.display = "none";
+                    resolve(finalRoll);
+                }, 1500);
+            }
+        }, 100);
+    });
+}
+
+// تعيين وجه النرد المناسب
+function setDiceFace(value) {
+    let transform = "";
+    switch(value) {
+        case 1: transform = "rotateX(0deg) rotateY(0deg) rotateZ(0deg)"; break;
+        case 2: transform = "rotateY(90deg)"; break;
+        case 3: transform = "rotateY(180deg)"; break;
+        case 4: transform = "rotateY(-90deg)"; break;
+        case 5: transform = "rotateX(90deg)"; break;
+        case 6: transform = "rotateX(-90deg)"; break;
+    }
+    diceElement.style.transform = transform;
+}
+
+// تحريك اللاعب خطوة بخطوة
+async function movePlayerStepByStep(player, steps) {
+    isMoving = true;
+    
+    for (let i = 0; i < steps; i++) {
+        player.position++;
+        updatePlayersOnBoard();
+        
+        // تشغيل صوت الحركة
+        moveSound.currentTime = 0;
+        moveSound.play();
+        
+        // إضافة تأثير للحركة
+        const playerEl = document.querySelector(`.player.${player.color}`);
+        playerEl.classList.add('moving');
+        setTimeout(() => playerEl.classList.remove('moving'), 500);
+        
+        // انتظار بين الخطوات
+        await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    
+    // التحقق من الثعابين والسلالم
+    if (ladders[player.position]) {
+        const newPos = ladders[player.position];
+        statusEl.textContent += ` ⬆ صعد بسلم من ${player.position} إلى ${newPos}`;
+        
+        // تشغيل صوت السلم
+        ladderSound.currentTime = 0;
+        ladderSound.play();
+        
+        player.position = newPos;
+        updatePlayersOnBoard();
+    } else if (snakes[player.position]) {
+        const newPos = snakes[player.position];
+        statusEl.textContent += ` ⬇ هبط بثعبان من ${player.position} إلى ${newPos}`;
+        
+        // تشغيل صوت الثعبان
+        snakeSound.currentTime = 0;
+        snakeSound.play();
+        
+        player.position = newPos;
+        updatePlayersOnBoard();
+    }
+    
+    // التحقق من الفوز
+    if (player.position >= size * size) {
+        player.position = size * size;
+        
+        // تشغيل صوت الفوز
+        winSound.play();
+        
+        setTimeout(() => {
+            alert(`🏆 ${player.name} فاز باللعبة!`);
+            rollBtn.disabled = true;
+        }, 500);
+    } else {
+        // طرح سؤال
+        await askQuestion(player);
+    }
+    
+    isMoving = false;
+}
+
+// عرض سؤال في نافذة منبثقة
+function askQuestion(player) {
+    return new Promise((resolve) => {
+        if (questions.length === 0) {
+            resolve();
+            return;
+        }
+        
+        currentQuestion = questions[Math.floor(Math.random() * questions.length)];
+        questionText.textContent = `${player.name}:\n${currentQuestion.question}`;
+        
+        optionsContainer.innerHTML = "";
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement("button");
+            button.className = "option-btn";
+            button.textContent = `${String.fromCharCode(1632 + (index + 1))}. ${option}`;
+            button.onclick = () => checkAnswer(player, index + 1, resolve);
+            optionsContainer.appendChild(button);
+        });
+        
+        explanationEl.style.display = "none";
+        questionModal.style.display = "block";
+    });
+}
+
+// التحقق من الإجابة
+function checkAnswer(player, selectedAnswer, resolve) {
+    const isCorrect = selectedAnswer == currentQuestion.answer;
+    
+    explanationEl.textContent = `${isCorrect ? "✅ إجابة صحيحة!" : "❌ إجابة خاطئة!"}\n${currentQuestion.explanation}`;
+    explanationEl.style.display = "block";
+    
+    // تعطيل الأزرار بعد الاختيار
+    document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.charAt(0) == String.fromCharCode(1632 + parseInt(currentQuestion.answer))) {
+            btn.style.backgroundColor = isCorrect ? "#c8e6c9" : "#ffcdd2";
+        }
+    });
+    
+    // تشغيل الصوت المناسب
+    if (isCorrect) {
+        correctSound.play();
+        setTimeout(() => {
+            player.position += 3; // مكافأة
+            if (player.position > size * size) player.position = size * size;
+            statusEl.textContent += ` - أجاب بشكل صحيح وحصل على 3 نقاط إضافية!`;
+            updatePlayersOnBoard();
+            questionModal.style.display = "none";
+            resolve();
+        }, 2500);
+    } else {
+        wrongSound.play();
+        setTimeout(() => {
+            player.position = Math.max(1, player.position - 1);
+            statusEl.textContent += ` - أجاب بشكل خاطئ وخسر نقطة واحدة!`;
+            updatePlayersOnBoard();
+            questionModal.style.display = "none";
+            resolve();
+        }, 2500);
+    }
+}
+
+// إغلاق نافذة السؤال
+closeModal.addEventListener("click", function() {
+    questionModal.style.display = "none";
+});
+
+window.addEventListener("click", function(event) {
+    if (event.target == questionModal) {
+        questionModal.style.display = "none";
+    }
+});
+
+// تهيئة أولية لأسماء اللاعبين
+playerCountInput.dispatchEvent(new Event("input"));
+</script>
+
+</body>
+</html>
